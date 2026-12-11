@@ -6,8 +6,10 @@ export default {
       colors: {
         accent: "#2563eb",
       },
-      fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+      fontWeight: {
+        400: "400",
+        500: "500",
+        600: "600",
       },
     },
   },
