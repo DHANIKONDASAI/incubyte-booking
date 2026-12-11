@@ -1,7 +1,6 @@
 import { useState, useEffect, FormEvent } from "react";
 import { S } from "../strings";
 import { apiFetch, ApiError } from "../lib/api";
-import PageHeader from "../components/PageHeader";
 import SkeletonRows from "../components/SkeletonRows";
 
 interface Event {
@@ -44,26 +43,18 @@ export default function AdminEventsPage() {
 
   useEffect(load, []);
 
-  function openCreate() {
-    setSelected(null); setForm(EMPTY_FORM); setError(""); setMode("create");
-  }
-
+  function openCreate() { setSelected(null); setForm(EMPTY_FORM); setError(""); setMode("create"); }
   function openEdit(ev: Event) {
     setSelected(ev);
     setForm({
       code: ev.code, name: ev.name, description: ev.description,
       venue: ev.venue, category: ev.category,
-      startsAt: ev.startsAt.slice(0, 16),
-      endsAt: ev.endsAt.slice(0, 16),
+      startsAt: ev.startsAt.slice(0, 16), endsAt: ev.endsAt.slice(0, 16),
       price: String(ev.price), totalSeats: String(ev.totalSeats),
     });
     setError(""); setMode("edit");
   }
-
-  function openSeats(ev: Event) {
-    setSelected(ev); setAddSeats("1"); setError(""); setMode("seats");
-  }
-
+  function openSeats(ev: Event) { setSelected(ev); setAddSeats("1"); setError(""); setMode("seats"); }
   function closeModal() { setMode(null); setSelected(null); setError(""); }
 
   function field(key: keyof typeof form) {
@@ -99,9 +90,9 @@ export default function AdminEventsPage() {
     e.preventDefault();
     setError(""); setBusy(true);
     try {
-      await apiFetch(`/events/${selected!.id}/seats`, {
+      await apiFetch(`/events/${selected!.id}/add-seats`, {
         method: "POST",
-        body: JSON.stringify({ count: Number(addSeats) }),
+        body: JSON.stringify({ seats: Number(addSeats) }),
       });
       closeModal(); load();
     } catch (err) {
@@ -116,62 +107,70 @@ export default function AdminEventsPage() {
     try {
       await apiFetch(`/events/${ev.id}`, { method: "DELETE" });
       load();
-    } catch {
-      // surface nothing — reload will show current state
-    }
+    } catch { /* reload will reflect current state */ }
   }
 
   return (
-    <main className="page-container">
-      <div className="flex items-center justify-between">
-        <PageHeader title={S.admin.pageTitle} subtitle={S.admin.pageSubtitle} />
-        <button className="btn-primary self-start mt-16" onClick={openCreate}>
-          {S.admin.newEventButton}
-        </button>
+    <>
+      {/* Header band */}
+      <div className="page-header-band">
+        <div className="page-header-band-inner flex items-end justify-between">
+          <div>
+            <h1 className="page-title">{S.admin.pageTitle}</h1>
+            <p className="page-subtitle">{S.admin.pageSubtitle}</p>
+          </div>
+          <button className="btn-primary" onClick={openCreate}>{S.admin.newEventButton}</button>
+        </div>
       </div>
 
-      {loading ? (
-        <SkeletonRows rows={6} />
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{S.admin.colCode}</th>
-                <th>{S.admin.colName}</th>
-                <th>{S.admin.colDate}</th>
-                <th>{S.admin.colSeats}</th>
-                <th>{S.admin.colPrice}</th>
-                <th>{S.admin.colActions}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((ev) => (
-                <tr key={ev.id}>
-                  <td className="font-500">{ev.code}</td>
-                  <td>{ev.name}</td>
-                  <td>{new Date(ev.startsAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</td>
-                  <td>{ev.seatsLeft} / {ev.totalSeats}</td>
-                  <td>${ev.price.toFixed(2)}</td>
-                  <td>
-                    <div className="flex gap-2">
-                      <button className="btn-secondary" onClick={() => openEdit(ev)}>{S.admin.editButton}</button>
-                      <button className="btn-secondary" onClick={() => openSeats(ev)}>{S.admin.addSeatsButton}</button>
-                      <button className="btn-danger" onClick={() => handleDelete(ev)}>{S.admin.deleteButton}</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <main className="page-container">
+        {loading ? (
+          <SkeletonRows rows={6} />
+        ) : (
+          <div className="card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{S.admin.colCode}</th>
+                    <th>{S.admin.colName}</th>
+                    <th className="td-num">{S.admin.colDate}</th>
+                    <th className="td-num">{S.admin.colSeats}</th>
+                    <th className="td-num">{S.admin.colPrice}</th>
+                    <th>{S.admin.colActions}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {events.map((ev) => (
+                    <tr key={ev.id}>
+                      <td className="font-500 text-neutral-700">{ev.code}</td>
+                      <td>{ev.name}</td>
+                      <td className="td-num text-neutral-500">
+                        {new Date(ev.startsAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                      </td>
+                      <td className="td-num">{ev.seatsLeft} / {ev.totalSeats}</td>
+                      <td className="td-num">${ev.price.toFixed(2)}</td>
+                      <td>
+                        <div className="flex gap-2">
+                          <button className="btn-secondary" onClick={() => openEdit(ev)}>{S.admin.editButton}</button>
+                          <button className="btn-secondary" onClick={() => openSeats(ev)}>{S.admin.addSeatsButton}</button>
+                          <button className="btn-danger" onClick={() => handleDelete(ev)}>{S.admin.deleteButton}</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </main>
 
       {/* Modal */}
       {mode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
-          <div className="bg-white border border-neutral-200 rounded-[6px] w-full max-w-lg p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-[16px] font-600 text-neutral-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40">
+          <div className="card w-full max-w-lg mx-4 p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-[15px] font-600 text-neutral-900">
               {mode === "create" ? S.admin.newEventButton
                 : mode === "edit" ? S.admin.editButton
                 : S.admin.addSeatsButton}
@@ -235,6 +234,6 @@ export default function AdminEventsPage() {
           </div>
         </div>
       )}
-    </main>
+    </>
   );
 }

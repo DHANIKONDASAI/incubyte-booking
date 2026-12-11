@@ -70,9 +70,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="page-container">
+    <>
       <PageHeader title={S.auth.registerTitle} subtitle={S.auth.registerSubtitle} />
-
+      <main className="page-container">
       <div className="max-w-sm">
         {apiError && <p className="msg-error mb-4">{apiError}</p>}
 
@@ -133,6 +133,7 @@ export default function RegisterPage() {
           </Link>
         </p>
       </div>
-    </main>
+      </main>
+    </>
   );
 }

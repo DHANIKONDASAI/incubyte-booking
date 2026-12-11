@@ -21,7 +21,7 @@ export default function TopBar() {
           {S.appName}
         </NavLink>
 
-        <nav className="flex items-center gap-5">
+        <nav style={{ display: "flex", alignItems: "center", gap: 24 }}>
           <NavLink to="/events" className={linkClass}>
             {S.nav.events}
           </NavLink>

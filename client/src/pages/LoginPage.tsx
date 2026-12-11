@@ -71,9 +71,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="page-container">
+    <>
       <PageHeader title={S.auth.loginTitle} subtitle={S.auth.loginSubtitle} />
-
+      <main className="page-container">
       <div className="max-w-sm">
         {apiError && <p className="msg-error mb-4">{apiError}</p>}
 
@@ -119,6 +119,7 @@ export default function LoginPage() {
           </Link>
         </p>
       </div>
-    </main>
+      </main>
+    </>
   );
 }
