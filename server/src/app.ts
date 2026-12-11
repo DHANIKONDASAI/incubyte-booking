@@ -1,12 +1,14 @@
 import express from "express";
 import { bookingsRouter } from "./routes/bookings";
 import { authRouter } from "./routes/auth";
+import { eventsRouter } from "./routes/events";
 
 export const app = express();
 
 app.use(express.json());
 
 app.use("/api/events/:eventId/bookings", bookingsRouter);
+app.use("/api/events", eventsRouter);
 app.use("/api/auth", authRouter);
 
 app.get("/health", (_req, res) => {
