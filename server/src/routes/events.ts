@@ -4,27 +4,48 @@ import { requireAuth, requireAdmin } from "../middleware/auth";
 
 export const eventsRouter = Router();
 
+function buildEventWhere(q: Record<string, string>) {
+  const { q: text, venue, category, from, to, dateFrom, dateTo, priceMin, priceMax } = q;
+  return {
+    ...(text && {
+      OR: [
+        { name: { contains: text } },
+        { venue: { contains: text } },
+      ],
+    }),
+    ...(venue && { venue: { contains: venue } }),
+    ...(category && { category }),
+    ...((from || to || dateFrom || dateTo) && {
+      startsAt: {
+        ...(( from || dateFrom) && { gte: new Date((from || dateFrom)!) }),
+        ...((to || dateTo) && { lte: new Date((to || dateTo)!) }),
+      },
+    }),
+    ...((priceMin || priceMax) && {
+      price: {
+        ...(priceMin && { gte: Number(priceMin) }),
+        ...(priceMax && { lte: Number(priceMax) }),
+      },
+    }),
+  };
+}
+
 eventsRouter.get("/", async (req, res, next) => {
   try {
-    const { q, category, from, to } = req.query as Record<string, string>;
     const events = await prisma.event.findMany({
-      where: {
-        ...(q && {
-          OR: [
-            { name: { contains: q } },
-            { venue: { contains: q } },
-          ],
-        }),
-        ...(category && { category }),
-        ...(from || to
-          ? {
-              startsAt: {
-                ...(from && { gte: new Date(from) }),
-                ...(to && { lte: new Date(to) }),
-              },
-            }
-          : {}),
-      },
+      where: buildEventWhere(req.query as Record<string, string>),
+      orderBy: { startsAt: "asc" },
+    });
+    res.json(events);
+  } catch (err) {
+    next(err);
+  }
+});
+
+eventsRouter.get("/search", async (req, res, next) => {
+  try {
+    const events = await prisma.event.findMany({
+      where: buildEventWhere(req.query as Record<string, string>),
       orderBy: { startsAt: "asc" },
     });
     res.json(events);
@@ -62,7 +83,7 @@ eventsRouter.post("/", requireAuth, requireAdmin, async (req, res, next) => {
   }
 });
 
-eventsRouter.patch("/:id", requireAuth, requireAdmin, async (req, res, next) => {
+async function updateEvent(req: any, res: any, next: any) {
   try {
     const event = await prisma.event.update({
       where: { id: Number(req.params.id) },
@@ -75,7 +96,10 @@ eventsRouter.patch("/:id", requireAuth, requireAdmin, async (req, res, next) => 
     }
     next(err);
   }
-});
+}
+
+eventsRouter.patch("/:id", requireAuth, requireAdmin, updateEvent);
+eventsRouter.put("/:id", requireAuth, requireAdmin, updateEvent);
 
 eventsRouter.delete("/:id", requireAuth, requireAdmin, async (req, res, next) => {
   try {
@@ -89,10 +113,37 @@ eventsRouter.delete("/:id", requireAuth, requireAdmin, async (req, res, next) =>
   }
 });
 
-eventsRouter.post("/:id/seats", requireAuth, requireAdmin, async (req, res, next) => {
-  const amount = req.body.amount;
+eventsRouter.post("/:id/book", requireAuth, async (req, res, next) => {
+  const eventId = Number(req.params.id);
+  const tickets = req.body.tickets;
+
+  if (!Number.isInteger(tickets) || tickets < 1) {
+    return res.status(400).json({ error: { message: "tickets must be a positive integer" } });
+  }
+
+  try {
+    const booking = await prisma.$transaction(async (tx) => {
+      const event = await tx.event.findUnique({ where: { id: eventId } });
+      if (!event) throw Object.assign(new Error("Event not found"), { status: 404 });
+      if (event.startsAt <= new Date()) throw Object.assign(new Error("Event has already started"), { status: 409 });
+      if (tickets > event.seatsLeft) throw Object.assign(new Error("Not enough seats available"), { status: 400 });
+
+      await tx.event.update({ where: { id: eventId }, data: { seatsLeft: { decrement: tickets } } });
+      return tx.booking.create({
+        data: { userId: req.user!.sub, eventId, seats: tickets, totalPrice: event.price * tickets },
+      });
+    });
+    res.status(201).json(booking);
+  } catch (err: any) {
+    if (err.status) return res.status(err.status).json({ error: { message: err.message } });
+    next(err);
+  }
+});
+
+async function addSeatsHandler(req: any, res: any, next: any) {
+  const amount = req.body.amount ?? req.body.seats;
   if (!Number.isInteger(amount) || amount < 1) {
-    return res.status(400).json({ error: { message: "amount must be a positive integer" } });
+    return res.status(400).json({ error: { message: "seats must be a positive integer" } });
   }
   try {
     const event = await prisma.event.update({
@@ -109,4 +160,7 @@ eventsRouter.post("/:id/seats", requireAuth, requireAdmin, async (req, res, next
     }
     next(err);
   }
-});
+}
+
+eventsRouter.post("/:id/seats", requireAuth, requireAdmin, addSeatsHandler);
+eventsRouter.post("/:id/add-seats", requireAuth, requireAdmin, addSeatsHandler);
