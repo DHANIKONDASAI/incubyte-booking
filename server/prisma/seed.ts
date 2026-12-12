@@ -1,3 +1,4 @@
+import "dotenv/config";
 /**
  * Seed script — idempotent (safe to run multiple times).
  * Dates are computed relative to today so they are always in the future.

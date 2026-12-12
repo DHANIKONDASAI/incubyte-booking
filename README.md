@@ -21,7 +21,7 @@ Event photos courtesy of Unsplash contributors (unsplash.com).
    cp server/.env.example server/.env
    ```
    Then edit `server/.env` and set:
-   - `DATABASE_URL="file:./prisma/dev.db"` (or another SQLite file path)
+   - `DATABASE_URL="file:./dev.db"` (or another SQLite file path)
    - `JWT_SECRET="your-secret-here"` (replace with a strong random string)
 
 3. Set up the database (creates tables and applies migrations):
