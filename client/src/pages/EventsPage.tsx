@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { S } from "../strings";
 import { apiFetch } from "../lib/api";
+import { eventImage, homeHeroImage } from "../lib/images";
 import SkeletonRows from "../components/SkeletonRows";
 
 interface Event {
@@ -16,6 +17,14 @@ interface Event {
 }
 
 const CATEGORIES = ["music", "conference", "sports", "comedy", "theatre", "food", "film"];
+const FILTER_CHIPS = [
+  { label: "All", value: "" },
+  { label: "Music", value: "music" },
+  { label: "Comedy", value: "comedy" },
+  { label: "Food", value: "food" },
+  { label: "Tech", value: "conference" },
+  { label: "Theatre", value: "theatre" },
+];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 function categoryStrip(cat: string) {
@@ -83,11 +92,17 @@ export default function EventsPage() {
 
   return (
     <>
-      {/* ── Hero band ── */}
-      <div className="hero-band">
+      {/* ── Hero band: full-bleed event photo ── */}
+      <div className="hero-band" style={{ backgroundImage: `url(${homeHeroImage})` }}>
+        <div className="hero-band-overlay" />
         <div className="hero-band-inner">
-          <h1 className="hero-title">{S.events.pageTitle}</h1>
-          <p className="hero-subtitle">{S.events.pageSubtitle}</p>
+          <div className="hero-row">
+            <div className="hero-text">
+              <h1 className="hero-title">{S.events.pageTitle}</h1>
+              <p className="hero-subtitle">{S.events.pageSubtitle}</p>
+            </div>
+
+          </div>
         </div>
       </div>
 
@@ -151,6 +166,21 @@ export default function EventsPage() {
         </div>
       </div>
 
+      {/* ── Category filter chips ── */}
+      <div className="page-container">
+        <div className="filter-chips">
+          {FILTER_CHIPS.map((f) => (
+            <button
+              key={f.value}
+              className={`filter-chip${category === f.value ? " filter-chip-active" : ""}`}
+              onClick={() => setCategory(f.value)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* ── Content ── */}
       <div className="page-container" style={{ paddingBottom: 64 }}>
         {!loading && (
@@ -176,48 +206,27 @@ export default function EventsPage() {
             gap: 16,
             gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
           }}>
-            {events.map((ev) => (
-              <div key={ev.id} className="card" style={{ cursor: "pointer" }}
+            {events.map((ev, index) => (
+              <div key={ev.id} className="card event-card" style={{ cursor: "pointer", animationDelay: `${index * 60}ms` }}
                 onClick={() => navigate(`/events/${ev.id}`)}>
-                {/* Category strip */}
-                <div className={`card-strip ${categoryStrip(ev.category)}`} />
+                <div className="event-card-media">
+                  <img src={eventImage(ev.category)} alt={ev.name} className="event-card-img" loading="lazy" />
+                  <div className="event-card-overlay" />
+                  <span className={`${categoryChip(ev.category)} event-card-pill`}>{ev.category}</span>
+                  <DateBadge iso={ev.startsAt} />
+                  <div className="event-card-caption">
+                    <h3 className="event-card-title">{ev.name}</h3>
+                    <p className="event-card-venue">{ev.venue}</p>
+                  </div>
+                </div>
 
                 <div style={{ padding: "16px 16px 0" }}>
-                  {/* Date badge + category + name */}
-                  <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                    <DateBadge iso={ev.startsAt} />
-                    <div style={{ minWidth: 0 }}>
-                      <span className={categoryChip(ev.category)}>
-                        {ev.category}
-                      </span>
-                      <p style={{
-                        marginTop: 4,
-                        fontSize: 15,
-                        fontWeight: 600,
-                        color: "#0f172a",
-                        lineHeight: 1.3,
-                        overflow: "hidden",
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                      }}>
-                        {ev.name}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Venue + time */}
-                  <div style={{ marginTop: 12 }}>
-                    <p style={{ fontSize: 13, color: "#64748b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {ev.venue}
-                    </p>
-                    <p style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
-                      {new Date(ev.startsAt).toLocaleString(undefined, {
-                        weekday: "short", month: "short", day: "numeric",
-                        hour: "numeric", minute: "2-digit",
-                      })}
-                    </p>
-                  </div>
+                  <p style={{ fontSize: 12, color: "#94a3b8" }}>
+                    {new Date(ev.startsAt).toLocaleString(undefined, {
+                      weekday: "short", month: "short", day: "numeric",
+                      hour: "numeric", minute: "2-digit",
+                    })}
+                  </p>
                 </div>
 
                 {/* Footer */}

@@ -11,6 +11,8 @@ export const S = {
   auth: {
     loginTitle: "Log in to your account",
     loginSubtitle: "Welcome back. Enter your credentials to continue.",
+    productLine: "Discover, book, and experience amazing events.",
+    productLineSupport: "Your next great experience is one tap away.",
     registerTitle: "Create an account",
     registerSubtitle: "Book events and manage your reservations.",
     emailLabel: "Email address",
@@ -47,8 +49,10 @@ export const S = {
   },
   eventDetail: {
     pageSubtitle: "Review the details and confirm your booking.",
+    viewBookings: "View my bookings",
     backToEvents: "Back to events",
     seatsLabel: "Number of seats",
+    seatsRange: (max: number) => `Enter between 1 and ${max} seats`,
     totalPrice: (n: number) => `Total: $${n.toFixed(2)}`,
     confirmButton: "Confirm booking",
     confirming: "Confirming...",

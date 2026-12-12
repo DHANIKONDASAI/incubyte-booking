@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { S } from "../strings";
 import { apiFetch, ApiError } from "../lib/api";
 import { storeAuth } from "../lib/auth";
-import PageHeader from "../components/PageHeader";
+import CategoryIcon from "../components/CategoryIcon";
 
 interface RegisterResponse {
   id: number;
@@ -20,6 +20,9 @@ export default function RegisterPage() {
   const [nameErr, setNameErr] = useState("");
   const [emailErr, setEmailErr] = useState("");
   const [passwordErr, setPasswordErr] = useState("");
+  const [nameTouched, setNameTouched] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
   const [apiError, setApiError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -50,17 +53,30 @@ export default function RegisterPage() {
         body: JSON.stringify({ name, email, password }),
       });
 
-      // Auto-login after registration
-      const { token } = await apiFetch<{ token: string }>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
+      // Auto-login after registration. A failure here must not mask a
+      // successful account creation.
+      try {
+        const { token } = await apiFetch<{ token: string }>("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        });
+        storeAuth(token, { id: user.id, email: user.email, role: user.role });
+      } catch (loginErr) {
+        setApiError(
+          loginErr instanceof ApiError
+            ? loginErr.message
+            : S.errors.generic
+        );
+        return;
+      }
 
-      storeAuth(token, { id: user.id, email: user.email, role: user.role });
       navigate("/events");
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setApiError(S.auth.registerConflict);
+      } else if (err instanceof ApiError) {
+        // Surface the real server error message instead of a generic one.
+        setApiError(err.message);
       } else {
         setApiError(S.errors.generic);
       }
@@ -70,70 +86,102 @@ export default function RegisterPage() {
   }
 
   return (
-    <>
-      <PageHeader title={S.auth.registerTitle} subtitle={S.auth.registerSubtitle} />
-      <main className="page-container">
-      <div className="max-w-sm">
-        {apiError && <p className="msg-error mb-4">{apiError}</p>}
+    <div className="auth-shell">
+      <aside className="auth-aside">
+        <div className="auth-blobs">
+          <div className="auth-blob auth-blob-1" />
+          <div className="auth-blob auth-blob-2" />
+          <div className="auth-blob auth-blob-3" />
+        </div>
+        <div className="auth-artwork-icons">
+          <CategoryIcon category="music" size={52} color="rgba(255,255,255,0.09)" strokeWidth={1} />
+          <CategoryIcon category="film" size={44} color="rgba(255,255,255,0.07)" strokeWidth={1} />
+          <CategoryIcon category="food" size={40} color="rgba(255,255,255,0.07)" strokeWidth={1} />
+          <CategoryIcon category="comedy" size={36} color="rgba(255,255,255,0.06)" strokeWidth={1} />
+          <CategoryIcon category="conference" size={48} color="rgba(255,255,255,0.08)" strokeWidth={1} />
+        </div>
+        <div className="auth-product-line">
+          <h2>{S.auth.productLine}</h2>
+          <p>{S.auth.productLineSupport}</p>
+        </div>
+      </aside>
+      <section className="auth-main">
+        <div className="auth-card">
+          <h2>{S.auth.registerTitle}</h2>
+          <p className="subtitle">{S.auth.registerSubtitle}</p>
+          {apiError && <p className="msg-error mb-4">{apiError}</p>}
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+            <div className="field">
+              <label htmlFor="name" className="field-label">
+                {S.auth.nameLabel}
+              </label>
+              <input
+                id="name"
+                type="text"
+                autoComplete="name"
+                className="field-input"
+                placeholder="Full name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={() => { setNameTouched(true); validate(); }}
+              />
+              <span className="field-underline" />
+              {nameTouched && nameErr && <span className="field-error">{nameErr}</span>}
+            </div>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-          <div className="field">
-            <label htmlFor="name" className="field-label">
-              {S.auth.nameLabel}
-            </label>
-            <input
-              id="name"
-              type="text"
-              autoComplete="name"
-              className="field-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            {nameErr && <span className="field-error">{nameErr}</span>}
-          </div>
+            <div className="field">
+              <label htmlFor="email" className="field-label">
+                {S.auth.emailLabel}
+              </label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                className="field-input"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => { setEmailTouched(true); validate(); }}
+              />
+              <span className="field-underline" />
+              {emailTouched && emailErr && <span className="field-error">{emailErr}</span>}
+            </div>
 
-          <div className="field">
-            <label htmlFor="email" className="field-label">
-              {S.auth.emailLabel}
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              className="field-input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            {emailErr && <span className="field-error">{emailErr}</span>}
-          </div>
+            <div className="field">
+              <label htmlFor="password" className="field-label">
+                {S.auth.passwordLabel}
+              </label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="new-password"
+                className="field-input"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onBlur={() => { setPasswordTouched(true); validate(); }}
+              />
+              <span className="field-underline" />
+              {passwordTouched && passwordErr && <span className="field-error">{passwordErr}</span>}
+            </div>
 
-          <div className="field">
-            <label htmlFor="password" className="field-label">
-              {S.auth.passwordLabel}
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              className="field-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {passwordErr && <span className="field-error">{passwordErr}</span>}
-          </div>
+            <button type="submit" disabled={busy} className="btn-primary w-full">
+              {busy ? (
+                <>
+                  <span className="spinner" style={{ marginRight: 8 }} />
+                  {S.auth.registering}
+                </>
+              ) : S.auth.registerButton}
+            </button>
+          </form>
 
-          <button type="submit" disabled={busy} className="btn-primary w-full">
-            {busy ? S.auth.registering : S.auth.registerButton}
-          </button>
-        </form>
-
-        <p className="mt-4 text-[13px] text-neutral-500">
-          <Link to="/login" className="text-accent hover:underline">
-            {S.auth.loginLink}
-          </Link>
-        </p>
-      </div>
-      </main>
-    </>
+          <p className="mt-4 text-[13px] text-neutral-500 text-center">
+            <Link to="/login" className="text-accent hover:underline">
+              {S.auth.loginLink}
+            </Link>
+          </p>
+        </div>
+      </section>
+    </div>
   );
 }

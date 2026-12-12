@@ -25,5 +25,13 @@ app.use((_req, res) => {
 // Global error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);
-  res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Internal server error" } });
+  const status = (err as any).status ?? 500;
+  const body: any = { error: { message: err.message || "Internal server error" } };
+  if (status >= 500) {
+    body.error.code = "INTERNAL_ERROR";
+  }
+  if (process.env.NODE_ENV !== "production") {
+    body.error.stack = err.stack;
+  }
+  res.status(status).json(body);
 });
